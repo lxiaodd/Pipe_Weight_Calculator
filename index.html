@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#4472C4">
+<title>钢管计算工具</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#4472C4;--primary-dark:#2E5A9E;--success:#2E7D32;--warning:#E65100;--bg:#F5F7FA;--card:#FFFFFF;--text:#1F2937;--text2:#6B7280;--border:#E5E7EB;--input-bg:#FFF9C4;--result-bg:#E8F5E9;--error-bg:#FFF3E0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:80px}
+
+/* 顶部导航 */
+.top-nav{position:sticky;top:0;z-index:100;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;height:52px;font-size:18px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top-nav .subtitle{font-size:11px;font-weight:400;opacity:.8;margin-top:2px}
+
+/* Tab切换 */
+.tabs{display:flex;background:var(--card);border-bottom:2px solid var(--border);position:sticky;top:52px;z-index:99}
+.tab{flex:1;padding:12px 0;text-align:center;font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;border-bottom:3px solid transparent;transition:.2s}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+
+/* 页面 */
+.page{display:none;padding:16px}
+.page.active{display:block}
+
+/* 卡片 */
+.card{background:var(--card);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:16px;overflow:hidden}
+.card-header{background:var(--primary);color:#fff;padding:12px 16px;font-size:14px;font-weight:700}
+.card-header.orange{background:#E65100}
+.card-header.green{background:#2E7D32}
+.card-body{padding:16px}
+
+/* 表单行 */
+.form-row{display:flex;align-items:center;margin-bottom:14px;gap:12px}
+.form-row:last-child{margin-bottom:0}
+.form-label{font-size:13px;font-weight:600;color:var(--text);min-width:100px;flex-shrink:0}
+.form-label small{display:block;font-weight:400;color:var(--text2);font-size:11px}
+.form-input{flex:1;height:44px;border:2px solid var(--border);border-radius:8px;padding:0 12px;font-size:16px;background:var(--input-bg);font-weight:600;color:#1565C0;outline:none;transition:.2s}
+.form-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(68,114,196,.15)}
+.form-input:disabled{background:#F0F0F0;color:#BDBDBD}
+
+/* Select */
+.form-select{flex:1;height:44px;border:2px solid var(--border);border-radius:8px;padding:0 12px;font-size:15px;background:var(--input-bg);font-weight:600;color:#1565C0;outline:none;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;transition:.2s}
+.form-select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(68,114,196,.15)}
+
+/* 结果 */
+.result-row{display:flex;align-items:center;margin-bottom:12px;gap:12px}
+.result-row:last-child{margin-bottom:0}
+.result-label{font-size:13px;font-weight:600;color:var(--text);min-width:110px;flex-shrink:0}
+.result-value{flex:1;height:44px;border-radius:8px;padding:0 12px;font-size:18px;font-weight:700;display:flex;align-items:center;background:var(--result-bg);color:var(--success);border:2px solid #A5D6A7}
+.result-value.error-range{background:var(--error-bg);color:var(--warning);border-color:#FFCC80}
+
+/* 双列结果 */
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.result-grid .result-item{text-align:center;padding:12px 8px;border-radius:8px;background:var(--result-bg);border:2px solid #A5D6A7}
+.result-grid .result-item.error-range{background:var(--error-bg);border-color:#FFCC80}
+.result-grid .result-item .ri-label{font-size:11px;color:var(--text2);margin-bottom:4px}
+.result-grid .result-item .ri-value{font-size:18px;font-weight:700;color:var(--success)}
+.result-grid .result-item.error-range .ri-value{color:var(--warning)}
+
+/* 公式说明 */
+.formula-box{background:#EBF5FB;border-radius:8px;padding:12px 14px;margin-top:8px}
+.formula-box p{font-size:12px;color:var(--text2);margin-bottom:4px;line-height:1.6}
+.formula-box p:last-child{margin-bottom:0}
+.formula-box code{background:#D6EAF8;padding:1px 6px;border-radius:4px;font-size:12px;color:#2E5A9E}
+
+/* 验证 */
+.verify-box{text-align:center;padding:14px;border-radius:8px;font-size:14px;font-weight:700}
+.verify-box.pass{background:#E8F5E9;color:#2E7D32}
+.verify-box.fail{background:#FFEBEE;color:#C62828}
+
+/* 提示 */
+.tip-box{background:#FFF8E1;border-left:4px solid #FFC107;padding:10px 14px;border-radius:0 8px 8px 0;margin-bottom:16px}
+.tip-box p{font-size:12px;color:#795548;line-height:1.6}
+
+/* 底部信息 */
+.footer{text-align:center;padding:20px;font-size:11px;color:var(--text2)}
+</style>
+</head>
+<body>
+
+<div class="top-nav">
+  <div style="text-align:center">
+    <div>🔧 钢管计算工具</div>
+    <div class="subtitle">GB/T 3091 · GB/T 6728</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab(0)">📏 钢管重量</div>
+  <div class="tab" onclick="switchTab(1)">📐 勾股定理</div>
+</div>
+
+<!-- ====== 页面1：钢管重量计算 ====== -->
+<div class="page active" id="page0">
+  <div class="tip-box">
+    <p>💡 选择材质和管型，输入尺寸参数，自动计算每米和6米重量及误差范围</p>
+  </div>
+
+  <div class="card">
+    <div class="card-header">参数输入</div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-label">材质</div>
+        <select class="form-select" id="material" onchange="calc()">
+          <option value="7.85">碳钢 Q235</option>
+          <option value="7.85">碳钢 Q345</option>
+          <option value="7.93">不锈钢 201</option>
+          <option value="7.93">不锈钢 304</option>
+          <option value="7.98">不锈钢 316</option>
+          <option value="7.98">不锈钢 316L</option>
+          <option value="2.70">铝合金</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-label">钢管类型</div>
+        <select class="form-select" id="pipeType" onchange="onTypeChange();calc()">
+          <option value="rect">矩管</option>
+          <option value="square">方管</option>
+          <option value="round">圆管</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-label" id="labelA">长边 (mm)</div>
+        <input type="number" class="form-input" id="dimA" value="100" oninput="calc()">
+      </div>
+      <div class="form-row" id="rowB">
+        <div class="form-label" id="labelB">宽边 (mm)</div>
+        <input type="number" class="form-input" id="dimB" value="50" oninput="calc()">
+      </div>
+      <div class="form-row">
+        <div class="form-label">壁厚 (mm)</div>
+        <input type="number" class="form-input" id="thickness" value="2.2" step="0.1" oninput="calc()">
+      </div>
+      <div class="form-row">
+        <div class="form-label">误差 (%)</div>
+        <select class="form-select" id="errorPct" onchange="calc()">
+          <option value="3">±3%</option>
+          <option value="5" selected>±5%</option>
+          <option value="8">±8%</option>
+          <option value="10">±10%</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header green">计算结果</div>
+    <div class="card-body">
+      <div class="result-row">
+        <div class="result-label">密度 (g/cm³)</div>
+        <div class="result-value" id="density" style="font-size:16px;color:#1565C0">7.85</div>
+      </div>
+      <div class="result-row">
+        <div class="result-label">截面积 (mm²)</div>
+        <div class="result-value" id="area" style="font-size:16px;color:#1565C0">640.64</div>
+      </div>
+      <div class="result-row">
+        <div class="result-label">1米重量 (kg/m)</div>
+        <div class="result-value" id="w1m">5.029</div>
+      </div>
+      <div class="result-row">
+        <div class="result-label">6米重量 (kg)</div>
+        <div class="result-value" id="w6m">30.17</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header orange">误差范围重量</div>
+    <div class="card-body">
+      <div class="result-grid">
+        <div class="result-item error-range">
+          <div class="ri-label">1米下限 (kg/m)</div>
+          <div class="ri-value" id="w1mMin">4.777</div>
+        </div>
+        <div class="result-item error-range">
+          <div class="ri-label">1米上限 (kg/m)</div>
+          <div class="ri-value" id="w1mMax">5.280</div>
+        </div>
+        <div class="result-item error-range">
+          <div class="ri-label">6米下限 (kg)</div>
+          <div class="ri-value" id="w6mMin">28.66</div>
+        </div>
+        <div class="result-item error-range">
+          <div class="ri-label">6米上限 (kg)</div>
+          <div class="ri-value" id="w6mMax">31.68</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" style="background:#5B9BD5">公式说明</div>
+    <div class="card-body">
+      <div class="formula-box">
+        <p>🔵 <b>圆管截面积</b>：<code>π × (外径 - 壁厚) × 壁厚</code></p>
+        <p>🟦 <b>方管截面积</b>：<code>4 × 边长 × 壁厚 - 4 × 壁厚²</code></p>
+        <p>🟩 <b>矩管截面积</b>：<code>2×(长+宽)×壁厚 - 4×壁厚²</code></p>
+        <p>⚖️ <b>每米重量</b>：<code>截面积 × 密度 × 0.001</code></p>
+        <p>📐 <b>误差范围</b>：<code>理论重量 × (1 ± 误差%)</code></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 页面2：勾股定理 ====== -->
+<div class="page" id="page1">
+  <div class="tip-box">
+    <p>💡 输入两条直角边长度，自动计算斜边长度（勾股定理：a² + b² = c²）</p>
+  </div>
+
+  <div class="card">
+    <div class="card-header">输入参数</div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-label">直角边 a (mm)</div>
+        <input type="number" class="form-input" id="sideA" value="100" oninput="calcPythagorean()">
+      </div>
+      <div class="form-row">
+        <div class="form-label">直角边 b (mm)</div>
+        <input type="number" class="form-input" id="sideB" value="50" oninput="calcPythagorean()">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header green">计算结果</div>
+    <div class="card-body">
+      <div class="result-row">
+        <div class="result-label">斜边 c (mm)</div>
+        <div class="result-value" id="hypMM">111.80</div>
+      </div>
+      <div class="result-row">
+        <div class="result-label">斜边 c (m)</div>
+        <div class="result-value" id="hypM">0.11</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" style="background:#5B9BD5">验证</div>
+    <div class="card-body">
+      <div class="result-grid" style="margin-bottom:12px">
+        <div class="result-item" style="background:#EBF5FB;border-color:#90CAF9">
+          <div class="ri-label">a² + b²</div>
+          <div class="ri-value" style="color:#1565C0" id="sumSq">12500.00</div>
+        </div>
+        <div class="result-item" style="background:#EBF5FB;border-color:#90CAF9">
+          <div class="ri-label">c²</div>
+          <div class="ri-value" style="color:#1565C0" id="cSq">12500.00</div>
+        </div>
+      </div>
+      <div class="verify-box pass" id="verifyBox">✅ a² + b² = c²  验证通过</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" style="background:#5B9BD5">公式说明</div>
+    <div class="card-body">
+      <div class="formula-box">
+        <p>📐 <b>勾股定理</b>：<code>c = √(a² + b²)</code></p>
+        <p>📏 其中 a、b 为直角边，c 为斜边</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">钢管计算工具 · 参考 GB/T 3091 · GB/T 6728</div>
+
+<script>
+function switchTab(idx){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i===idx));
+}
+
+function onTypeChange(){
+  const t=document.getElementById('pipeType').value;
+  const rowB=document.getElementById('rowB');
+  const labelA=document.getElementById('labelA');
+  if(t==='round'){
+    rowB.style.display='none';
+    labelA.innerHTML='外径 (mm)';
+  }else if(t==='square'){
+    rowB.style.display='none';
+    labelA.innerHTML='边长 (mm)';
+  }else{
+    rowB.style.display='flex';
+    labelA.innerHTML='长边 (mm)';
+  }
+}
+
+function calc(){
+  const density=parseFloat(document.getElementById('material').value);
+  const t=document.getElementById('pipeType').value;
+  const a=parseFloat(document.getElementById('dimA').value)||0;
+  const b=parseFloat(document.getElementById('dimB').value)||0;
+  const s=parseFloat(document.getElementById('thickness').value)||0;
+  const err=parseFloat(document.getElementById('errorPct').value)||0;
+
+  let area;
+  if(t==='round'){
+    area=Math.PI*(a-s)*s;
+  }else if(t==='square'){
+    area=4*a*s-4*s*s;
+  }else{
+    area=2*(a+b)*s-4*s*s;
+  }
+  area=Math.max(0,area);
+
+  const w1m=area*density*0.001;
+  const w6m=w1m*6;
+
+  document.getElementById('density').textContent=density.toFixed(2);
+  document.getElementById('area').textContent=area.toFixed(2);
+  document.getElementById('w1m').textContent=w1m.toFixed(3);
+  document.getElementById('w6m').textContent=w6m.toFixed(2);
+  document.getElementById('w1mMin').textContent=(w1m*(1-err/100)).toFixed(3);
+  document.getElementById('w1mMax').textContent=(w1m*(1+err/100)).toFixed(3);
+  document.getElementById('w6mMin').textContent=(w6m*(1-err/100)).toFixed(2);
+  document.getElementById('w6mMax').textContent=(w6m*(1+err/100)).toFixed(2);
+}
+
+function calcPythagorean(){
+  const a=parseFloat(document.getElementById('sideA').value)||0;
+  const b=parseFloat(document.getElementById('sideB').value)||0;
+  const c=Math.sqrt(a*a+b*b);
+  const sumSq=a*a+b*b;
+  const cSq=c*c;
+
+  document.getElementById('hypMM').textContent=c.toFixed(2);
+  document.getElementById('hypM').textContent=(c/1000).toFixed(2);
+  document.getElementById('sumSq').textContent=sumSq.toFixed(2);
+  document.getElementById('cSq').textContent=cSq.toFixed(2);
+
+  const box=document.getElementById('verifyBox');
+  if(Math.abs(sumSq-cSq)<0.01){
+    box.className='verify-box pass';
+    box.textContent='✅ a² + b² = c²  验证通过';
+  }else{
+    box.className='verify-box fail';
+    box.textContent='❌ 验证不通过';
+  }
+}
+
+// 初始化
+onTypeChange();
+calc();
+calcPythagorean();
+
+// PWA: 内联 manifest + Service Worker
+(function(){
+  // 生成图标 (SVG → data URL)
+  const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="32" fill="#4472C4"/><text x="96" y="130" text-anchor="middle" font-size="100" fill="white">🔧</text></svg>`;
+  const iconBlob = new Blob([svgIcon], {type:'image/svg+xml'});
+  const iconURL = URL.createObjectURL(iconBlob);
+
+  // 动态创建 manifest
+  const manifest = {
+    name: "钢管计算工具",
+    short_name: "钢管计算",
+    start_url: location.href,
+    display: "standalone",
+    background_color: "#F5F7FA",
+    theme_color: "#4472C4",
+    icons: [{src: iconURL, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable"}]
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+  const manifestURL = URL.createObjectURL(manifestBlob);
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = manifestURL;
+  document.head.appendChild(link);
+
+  // Apple touch icon
+  const appleLink = document.createElement('link');
+  appleLink.rel = 'apple-touch-icon';
+  appleLink.href = iconURL;
+  document.head.appendChild(appleLink);
+
+  // Service Worker (内联注册)
+  if('serviceWorker' in navigator){
+    const swCode = `
+      const CACHE='steel-calc-v1';
+      self.addEventListener('install',e=>{
+        e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./钢管计算工具.html'])));
+        self.skipWaiting();
+      });
+      self.addEventListener('fetch',e=>{
+        e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{
+          const clone=resp.clone();
+          caches.open(CACHE).then(c=>c.put(e.request,clone));
+          return resp;
+        }).catch(()=>caches.match('./钢管计算工具.html'))));
+      });
+    `;
+    const swBlob = new Blob([swCode], {type:'application/javascript'});
+    const swURL = URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swURL).catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
